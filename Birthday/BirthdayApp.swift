@@ -1,17 +1,26 @@
 //
 //  BirthdayApp.swift
-//  Birthday
+//  MinCalendar
 //
-//  Created by luckly on 2025/8/22.
+//  Created by luckly on 2025/8/9.
 //
 
 import SwiftUI
+import Foundation
 
 @main
 struct BirthdayApp: App {
+    let eventStore = EventStore()
+    
     var body: some Scene {
         WindowGroup {
-            ContentView()
+            MainTabView()
+                .applyTheme()
+                .environment(\.themeManager, ThemeManager.shared)
+                .applyLanguage()
+//               .applyBaselineDevice()
+                .environmentObject(AdaptiveLayoutManager.shared)
+                .environmentObject(eventStore)
         }
     }
 }
