@@ -30,7 +30,7 @@ struct calendarTabView: View {
                     .tag(month)
             }
         }
-        .frame(height: adaptiveManager.height(355))
+        .frame(height: adaptiveManager.height(358))
         .tabViewStyle(PageTabViewStyle(indexDisplayMode: .never))
         .onChange(of: currentMonthForTabView) { _, newMonth in
             let impactFeedback = UIImpactFeedbackGenerator(style: .light)

@@ -5,185 +5,114 @@ import SwiftUI
 struct BirthdayDetailView: View {
     @EnvironmentObject var adaptiveManager: AdaptiveLayoutManager
     let event: BirthdayEventModel
-
     let store: EventStore
-    let onEdit: () -> Void
     let onDelete: ((BirthdayEventModel) -> Void)?
+    let onSave: ((BirthdayEventModel) -> Void)?
 
-    // 静态日历实例，避免重复创建
     private static let calendar = Calendar.current
     @Environment(\.dismiss) private var dismiss
 
-    // 状态管理
+    @State private var navigateToEditView = false
     @State private var showDeleteAlert = false
     @State private var showCalendarResult = false
     @State private var calendarMessage = ""
-    @State private var headerOffset: CGFloat = 0
     @State private var showShareSheet = false
-    @State private var celebrationTrigger = false
     @State private var currentDate = Date()
-    
-    // 定时器用于实时更新时间相关显示
+
     let timer = Timer.publish(every: 60, on: .main, in: .common).autoconnect()
 
     var body: some View {
         NavigationStack {
-            mainContentView
-                .navigationTitle("生日详情")
-                .navigationBarTitleDisplayMode(.inline)
-                .toolbar {
-                    toolbarContent
-                }
-                .toolbar(.hidden, for: .tabBar)
-                .alert("确认删除", isPresented: $showDeleteAlert) {
-                    deleteAlertButtons
-                } message: {
-                    deleteAlertMessage
-                }
-                .alert("日历操作", isPresented: $showCalendarResult) {
-                    Button("好的") {}
-                } message: {
-                    Text(calendarMessage)
-                }
-                .sheet(isPresented: $showShareSheet) {
-                    ShareView(event: event)
-                }
-                .onAppear {
-                    // 初始化当前时间
-                    currentDate = Date()
-                    handleAppearAnimation
-                }
-                .onReceive(timer) { _ in
-                    // 更新当前时间，刷新所有时间显示
-                    currentDate = Date()
-                }
-        }
-    }
-    
-    @ViewBuilder
-    private var mainContentView: some View {
-        ZStack {
-            scrollContentView
-            
-            // 庆祝动画覆盖层
-            if isToday && celebrationTrigger {
-                CelebrationOverlayView()
-                    .allowsHitTesting(false)
-            }
-        }
-    }
-    
-    @ViewBuilder
-    private var scrollContentView: some View {
-        ScrollView {
-            contentVStack
-                .padding(.horizontal)
-                .padding(.top, 10)
-                .background(geometryReaderBackground)
-        }
-    }
-    
-    @ViewBuilder
-    private var contentVStack: some View {
-        LazyVStack(spacing: adaptiveManager.spacing(24)) {
-            // 头像和基本信息区域 - 添加视差效果
-            headerSection
-                .offset(y: headerOffset * 0.2)
-                .scaleEffect(1 - abs(headerOffset) / 1000)
+            ZStack {
+                ScrollView {
+                    VStack(spacing: adaptiveManager.spacing(20)) {
+                        // 头像和姓名
+                        headerSection
 
-            // 年龄和天数信息
-            ageAndDaysCard
-                .transition(.slide.combined(with: .opacity))
+                        // 生日信息卡片
+                        birthdayInfoCard
 
-            // 特殊提醒卡片
-            if isToday || isUpcoming {
-                specialReminderCard
-            }
 
-            // 生日历史统计
-            birthdayStatsCard
+                        // 添加底部间距，为悬浮按钮留出空间
+                        Spacer(minLength: adaptiveManager.spacing(100))
+                    }
+                    .padding(.horizontal, adaptiveManager.spacing(16))
+                    .padding(.top, adaptiveManager.spacing(20))
+                }
+                .background(Color(.systemGroupedBackground))
 
-            // 备注信息
-            if !event.note.isEmpty {
-                noteCard
-            }
-
-            // 操作按钮区域
-            actionButtonsSection
-
-            Spacer(minLength: adaptiveManager.spacing(20))
-        }
-    }
-    
-    @ViewBuilder
-    private var geometryReaderBackground: some View {
-        GeometryReader { geo in
-            Color.clear.onAppear {
-                headerOffset = geo.frame(in: .global).minY
-            }
-            .onChange(of: geo.frame(in: .global).minY) { _, newValue in
-                withAnimation(.easeOut(duration: 0.3)) {
-                    headerOffset = newValue
+                // 悬浮的操作按钮
+                VStack {
+                    Spacer()
+                    actionButtons
+                        .padding(.horizontal, adaptiveManager.spacing(16))
+                        .padding(.bottom, adaptiveManager.spacing(20))
                 }
             }
-        }
-    }
-    
-    @ToolbarContentBuilder
-    private var toolbarContent: some ToolbarContent {
-        ToolbarItemGroup(placement: .navigationBarTrailing) {
-            shareButton
-            editButton
-            deleteButton
-        }
-    }
-    
-    @ViewBuilder
-    private var shareButton: some View {
-        Button(action: { showShareSheet = true }) {
-            Image(systemName: "square.and.arrow.up")
-                .font(.system(size: adaptiveManager.fontSize(16)))
-        }
-    }
-    
-    @ViewBuilder
-    private var editButton: some View {
-        Button("编辑") {
-            onEdit()
-        }
-        .font(.system(size: adaptiveManager.fontSize(16), weight: .medium))
-    }
-    
-    @ViewBuilder
-    private var deleteButton: some View {
-        Button("删除") {
-            showDeleteAlert = true
-        }
-        .font(.system(size: adaptiveManager.fontSize(16), weight: .medium))
-        .foregroundColor(.red)
-    }
-    
-    @ViewBuilder
-    private var deleteAlertButtons: some View {
-        Button("取消", role: .cancel) {}
-        Button("删除", role: .destructive) {
-            onDelete?(event)
-            dismiss()
-        }
-    }
-    
-    @ViewBuilder
-    private var deleteAlertMessage: some View {
-        Text("确定要删除 \(event.name) 的生日提醒吗？此操作无法撤销。")
-    }
-    
-    private var handleAppearAnimation: Void {
-        if isToday {
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
-                celebrationTrigger = true
-                DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
-                    celebrationTrigger = false
+            .navigationTitle("生日详情")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Menu {
+                        Button(action: { showShareSheet = true }) {
+                            Label("分享", systemImage: "square.and.arrow.up")
+                        }
+
+                        Button(action: { navigateToEditView = true }) {
+                            Label("编辑", systemImage: "pencil")
+                        }
+
+                        Button(role: .destructive, action: { showDeleteAlert = true }) {
+                            Label("删除", systemImage: "trash")
+                        }
+                    } label: {
+                        Image(systemName: "ellipsis.circle")
+                            .font(.system(size: adaptiveManager.fontSize(18)))
+                    }
                 }
+            }
+            .toolbar(.hidden, for: .tabBar)
+            .navigationBarBackButtonHidden(true)
+            .toolbar {
+                ToolbarItem(placement: .navigationBarLeading) {
+                    Button(action: {
+                        dismiss()
+                    }) {
+                        HStack(spacing: 4) {
+                            Image(systemName: "chevron.left")
+                                .font(.system(size: 16, weight: .medium))
+                        }
+                        .foregroundColor(.blue) // 自定义颜色，可以改为你想要的颜色
+                    }
+                }
+            }
+            .alert("确认删除", isPresented: $showDeleteAlert) {
+                Button("取消", role: .cancel) {}
+                Button("删除", role: .destructive) {
+                    onDelete?(event)
+                    dismiss()
+                }
+            } message: {
+                Text("确定要删除 \(event.name) 的生日提醒吗？")
+            }
+            .alert("提示", isPresented: $showCalendarResult) {
+                Button("好的") {}
+            } message: {
+                Text(calendarMessage)
+            }
+            .sheet(isPresented: $showShareSheet) {
+                ShareView(event: event)
+            }
+            .onAppear {
+                currentDate = Date()
+            }
+            .onReceive(timer) { _ in
+                currentDate = Date()
+            }
+        }
+        .navigationDestination(isPresented: $navigateToEditView) {
+            if let onSave = onSave {
+                BirthdayEditView(event: event, onSave: onSave)
             }
         }
     }
@@ -194,402 +123,238 @@ struct BirthdayDetailView: View {
 private extension BirthdayDetailView {
     @ViewBuilder
     var headerSection: some View {
-        VStack(spacing: adaptiveManager.spacing(20)) {
-            // 大头像 - 增强视觉效果
+        VStack(spacing: adaptiveManager.spacing(16)) {
+            // 头像
             ZStack {
-
                 Circle()
-                    .fill(
-                        LinearGradient(
-                            colors: [event.color.opacity(0.3), event.color.opacity(0.1)],
-                            startPoint: .topLeading,
-                            endPoint: .bottomTrailing
-                        )
-                    )
+                    .fill(Color.blue.gradient)
                     .frame(width: adaptiveManager.width(80), height: adaptiveManager.width(80))
-                    .overlay(
-                        Circle()
-                            .stroke(event.color.opacity(0.5), lineWidth: 2)
-                    )
 
                 Text(String(event.name.prefix(1)).uppercased())
                     .font(.system(size: adaptiveManager.fontSize(32), weight: .bold, design: .rounded))
-                    .foregroundStyle(event.color)
-                    .shadow(color: event.color.opacity(0.3), radius: 2, x: 1, y: 1)
+                    .foregroundStyle(.white)
             }
-            .scaleEffect(isToday ? 1.1 : 1.0)
-            .animation(.easeInOut(duration: 0.8).repeatForever(autoreverses: true), value: isToday)
 
-            // 姓名、生日标志、生日月份和日期
-            VStack(spacing: adaptiveManager.spacing(12)) {
-                HStack(spacing: adaptiveManager.spacing(8)) {
-                    Text(event.name)
-                        .font(.system(size: adaptiveManager.fontSize(24), weight: .bold))
-                        .foregroundStyle(.primary)
-
-                    if isToday {
-                        Image(systemName: "party.popper.fill")
-                            .font(.system(size: adaptiveManager.fontSize(22)))
-                            .foregroundStyle(event.color)
-                            .symbolEffect(.bounce.up.byLayer, options: .repeating)
-                    }
-                }
-
-                Label {
-                    Text(formattedBirthdayDate)
-                        .font(.system(size: adaptiveManager.fontSize(18), weight: .medium))
-                        .foregroundStyle(.primary)
-                } icon: {
-                    Image(systemName: "calendar")
-                        .font(.system(size: adaptiveManager.fontSize(18)))
-                        .foregroundColor(event.color)
-                        .symbolEffect(.pulse, options: .repeating)
-                }
-                .padding(.horizontal, adaptiveManager.spacing(16))
-                .padding(.vertical, adaptiveManager.spacing(8))
-                .background(.ultraThinMaterial)
-                .clipShape(Capsule())
-            }
-        }
-    }
-
-    @ViewBuilder
-    var ageAndDaysCard: some View {
-        VStack(alignment: .leading, spacing: adaptiveManager.spacing(20)) {
-            HStack {
-                Image(systemName: "hourglass")
-                    .font(.system(size: adaptiveManager.fontSize(18)))
-                    .foregroundStyle(event.color)
-                    .symbolEffect(.variableColor, options: .repeating)
-
-                Text(isToday ? "今日寿星" : "即将到来")
-                    .font(.system(size: adaptiveManager.fontSize(20), weight: .bold))
+            // 姓名
+            HStack(spacing: adaptiveManager.spacing(8)) {
+                Text(event.name)
+                    .font(.system(size: adaptiveManager.fontSize(28), weight: .bold))
                     .foregroundStyle(.primary)
-
-                Spacer()
 
                 if isToday {
-                    Image(systemName: "crown.fill")
-                        .font(.system(size: adaptiveManager.fontSize(18)))
-                        .foregroundStyle(.yellow)
-                        .symbolEffect(.bounce, options: .repeating)
+                    Image(systemName: "party.popper.fill")
+                        .font(.system(size: adaptiveManager.fontSize(22)))
+                        .foregroundStyle(event.color)
                 }
-            }
-
-            HStack(spacing: adaptiveManager.spacing(16)) {
-                // 年龄信息 - 增强样式
-                VStack(spacing: adaptiveManager.spacing(12)) {
-                    if let age = calculatedAge {
-                        Text("\(age)")
-                            .font(.system(size: adaptiveManager.fontSize(36), weight: .heavy, design: .rounded))
-                            .foregroundStyle(
-                                LinearGradient(
-                                    colors: [event.color, event.color.opacity(0.7)],
-                                    startPoint: .topLeading,
-                                    endPoint: .bottomTrailing
-                                )
-                            )
-                            .monospacedDigit()
-                            .contentTransition(.numericText())
-                    } else {
-                        Image(systemName: "questionmark")
-                            .font(.system(size: adaptiveManager.fontSize(36), weight: .bold))
-                            .foregroundStyle(event.color.opacity(0.7))
-                    }
-
-                    Text("岁")
-                        .font(.system(size: adaptiveManager.fontSize(16), weight: .semibold))
-                        .foregroundStyle(.secondary)
-                }
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, adaptiveManager.spacing(20))
-                .background(
-                    RoundedRectangle(cornerRadius: adaptiveManager.cornerRadius(16))
-                        .fill(event.color.opacity(0.1))
-                        .overlay(
-                            RoundedRectangle(cornerRadius: adaptiveManager.cornerRadius(16))
-                                .stroke(event.color.opacity(0.3), lineWidth: 1)
-                        )
-                )
-
-                // 天数信息 - 增强样式
-                VStack(spacing: adaptiveManager.spacing(12)) {
-                    Text(daysText)
-                        .font(.system(size: adaptiveManager.fontSize(36), weight: .heavy, design: .rounded))
-                        .foregroundStyle(
-                            LinearGradient(
-                                colors: [daysColor, daysColor.opacity(0.7)],
-                                startPoint: .topLeading,
-                                endPoint: .bottomTrailing
-                            )
-                        )
-                        .monospacedDigit()
-                        .contentTransition(.numericText())
-
-                    Text(daysSubtitle)
-                        .font(.system(size: adaptiveManager.fontSize(16), weight: .semibold))
-                        .foregroundStyle(.secondary)
-                }
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, adaptiveManager.spacing(20))
-                .background(
-                    RoundedRectangle(cornerRadius: adaptiveManager.cornerRadius(16))
-                        .fill(daysColor.opacity(0.1))
-                        .overlay(
-                            RoundedRectangle(cornerRadius: adaptiveManager.cornerRadius(16))
-                                .stroke(daysColor.opacity(0.3), lineWidth: 1)
-                        )
-                )
             }
         }
-        .padding(adaptiveManager.spacing(24))
-        .background(.ultraThinMaterial)
-            .clipShape(RoundedRectangle(cornerRadius: adaptiveManager.cornerRadius(16)))
     }
 
     @ViewBuilder
-    var specialReminderCard: some View {
-        VStack(alignment: .leading, spacing: adaptiveManager.spacing(16)) {
-            HStack {
-                Image(systemName: isToday ? "sparkles" : "bell.fill")
-                    .font(.system(size: adaptiveManager.fontSize(16)))
-                    .foregroundStyle(isToday ? .yellow : .orange)
-                    .symbolEffect(.bounce, options: .repeating)
-
-                Text(isToday ? "🎉 生日快乐！" : "⏰ 即将到来")
-                    .font(.system(size: adaptiveManager.fontSize(18), weight: .bold))
-                    .foregroundStyle(.primary)
-
-                Spacer()
-            }
-
-            Text(specialReminderText)
-                .font(.system(size: adaptiveManager.fontSize(16)))
-                .foregroundStyle(.secondary)
-                .lineLimit(nil)
-        }
-        .padding(adaptiveManager.spacing(20))
-        .background(
-            RoundedRectangle(cornerRadius: adaptiveManager.cornerRadius(16))
-                .fill(isToday ? Color.yellow : Color.orange)
-                .overlay(
-                    RoundedRectangle(cornerRadius: adaptiveManager.cornerRadius(16))
-                        .stroke(isToday ? Color.yellow : Color.orange, lineWidth: 1)
-                )
-        )
-        
-
-    }
-
-    @ViewBuilder
-    var birthdayStatsCard: some View {
-        VStack(alignment: .leading, spacing: adaptiveManager.spacing(20)) {
-            HStack {
-                Image(systemName: "chart.bar.fill")
+    var birthdayInfoCard: some View {
+        VStack(spacing: 0) {
+            HStack(spacing: adaptiveManager.spacing(12)) {
+                Image(systemName: "calendar")
                     .font(.system(size: adaptiveManager.fontSize(16)))
                     .foregroundStyle(event.color)
+                    .frame(width: adaptiveManager.spacing(24))
 
-                Text("生日统计")
-                    .font(.system(size: adaptiveManager.fontSize(18), weight: .bold))
+                Text("生日")
+                    .font(.system(size: adaptiveManager.fontSize(15)))
+                    .foregroundStyle(.secondary)
+                    .frame(width: adaptiveManager.spacing(50), alignment: .leading)
+
+                Text(formattedBirthdayDate)
+                    .font(.system(size: adaptiveManager.fontSize(16)))
                     .foregroundStyle(.primary)
 
                 Spacer()
             }
+            .padding(.horizontal, adaptiveManager.spacing(16))
+            .padding(.vertical, adaptiveManager.spacing(14))
 
-            LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: 2), spacing: adaptiveManager.spacing(16)) {
-                StatItemView(
-                    icon: "calendar.circle",
-                    title: "星座",
-                    value: zodiacSign,
-                    color: event.color
-                )
+            Divider()
+                .padding(.leading, adaptiveManager.spacing(16))
 
-                StatItemView(
-                    icon: "sun.max.fill",
-                    title: "已度过",
-                    value: "\(daysSinceBirth) 天",
-                    color: .blue
-                )
+            HStack(spacing: adaptiveManager.spacing(12)) {
+                Image(systemName: "sparkles")
+                    .font(.system(size: adaptiveManager.fontSize(16)))
+                    .foregroundStyle(event.color)
+                    .frame(width: adaptiveManager.spacing(24))
 
-                StatItemView(
-                    icon: "gift.fill",
-                    title: "庆祝次数",
-                    value: "\(calculatedAge ?? 0) 次",
-                    color: .green
-                )
+                Text("星座")
+                    .font(.system(size: adaptiveManager.fontSize(15)))
+                    .foregroundStyle(.secondary)
+                    .frame(width: adaptiveManager.spacing(50), alignment: .leading)
 
-                StatItemView(
-                    icon: "clock.fill",
-                    title: "下次生日",
-                    value: nextBirthdayDate,
-                    color: .purple
-                )
+                Text(zodiacSign)
+                    .font(.system(size: adaptiveManager.fontSize(16)))
+                    .foregroundStyle(.primary)
+
+                Spacer()
+            }
+            .padding(.horizontal, adaptiveManager.spacing(16))
+            .padding(.vertical, adaptiveManager.spacing(14))
+
+            Divider()
+                .padding(.leading, adaptiveManager.spacing(16))
+
+            // 备注（如果有）
+            if !event.note.isEmpty {
+                noteCard
             }
         }
-        .padding(adaptiveManager.spacing(24))
-        .background(.ultraThinMaterial)
-            .clipShape(RoundedRectangle(cornerRadius: adaptiveManager.cornerRadius(16)))
+        .background(Color(.systemBackground))
+        .cornerRadius(12)
+        .shadow(color: Color.black.opacity(0.03), radius: 8, x: 0, y: 2)
+    }
+
+    @ViewBuilder
+    var ageCountdownCard: some View {
+        HStack(spacing: adaptiveManager.spacing(12)) {
+            // 年龄
+            VStack(spacing: adaptiveManager.spacing(8)) {
+                if let age = calculatedAge {
+                    Text("\(age)")
+                        .font(.system(size: adaptiveManager.fontSize(40), weight: .bold, design: .rounded))
+                        .foregroundStyle(event.color)
+                        .monospacedDigit()
+                } else {
+                    Image(systemName: "questionmark")
+                        .font(.system(size: adaptiveManager.fontSize(32)))
+                        .foregroundStyle(event.color.opacity(0.6))
+                }
+
+                Text("岁")
+                    .font(.system(size: adaptiveManager.fontSize(14)))
+                    .foregroundStyle(.secondary)
+            }
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, adaptiveManager.spacing(24))
+            .background(event.color.opacity(0.1))
+            .cornerRadius(12)
+
+            // 倒计时
+            VStack(spacing: adaptiveManager.spacing(8)) {
+                Text(daysText)
+                    .font(.system(size: adaptiveManager.fontSize(40), weight: .bold, design: .rounded))
+                    .foregroundStyle(daysColor)
+                    .monospacedDigit()
+
+                Text(daysSubtitle)
+                    .font(.system(size: adaptiveManager.fontSize(14)))
+                    .foregroundStyle(.secondary)
+            }
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, adaptiveManager.spacing(24))
+            .background(daysColor.opacity(0.1))
+            .cornerRadius(12)
+        }
     }
 
     @ViewBuilder
     var noteCard: some View {
-        VStack(alignment: .leading, spacing: adaptiveManager.spacing(8)) {
-            HStack {
+        VStack(alignment: .leading, spacing: adaptiveManager.spacing(12)) {
+            HStack(spacing: adaptiveManager.spacing(8)) {
                 Image(systemName: "note.text")
                     .font(.system(size: adaptiveManager.fontSize(16)))
                     .foregroundStyle(event.color)
 
                 Text("备注")
-                    .font(.system(size: adaptiveManager.fontSize(18), weight: .bold))
-                    .foregroundStyle(.primary)
-
-                Spacer()
+                    .font(.system(size: adaptiveManager.fontSize(15)))
+                    .foregroundStyle(.secondary)
             }
 
             Text(event.note)
-                .font(.system(size: adaptiveManager.fontSize(16), weight: .regular))
+                .font(.system(size: adaptiveManager.fontSize(15)))
                 .foregroundStyle(.primary)
-                .lineLimit(3...6)
+                .lineLimit(nil)
                 .multilineTextAlignment(.leading)
-                .padding(adaptiveManager.spacing(16))
-                // .background(Color.white.opacity(0.8))
-                .clipShape(RoundedRectangle(cornerRadius: adaptiveManager.cornerRadius(12)))
         }
-        .padding(adaptiveManager.spacing(20))
-        // .background(
-        //     RoundedRectangle(cornerRadius: adaptiveManager.cornerRadius(16))
-        //         .fill(.ultraThinMaterial)
-        //         .shadow(color: .black.opacity(0.1), radius: 5, x: 0, y: 2)
-        // )
-        .background(.ultraThinMaterial)
-            .clipShape(RoundedRectangle(cornerRadius: adaptiveManager.cornerRadius(16)))
+        .padding(adaptiveManager.spacing(16))
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Color(.systemBackground))
+        .cornerRadius(12)
+        .shadow(color: Color.black.opacity(0.03), radius: 8, x: 0, y: 2)
     }
 
     @ViewBuilder
-    var actionButtonsSection: some View {
-        VStack(spacing: adaptiveManager.spacing(16)) {
-            // 添加到日历按钮
-            Button(action: addToCalendar) {
-                HStack(spacing: adaptiveManager.spacing(12)) {
-                    Image(systemName: "calendar.badge.plus")
-                        .font(.system(size: adaptiveManager.fontSize(18)))
+    var actionButtons: some View {
+        VStack(spacing: 0) {
+            // Tab 选择器样式的操作按钮
+            HStack(spacing: 0) {
+                // 添加到日历 Tab
+                Button(action: addToCalendar) {
+                    VStack(spacing: adaptiveManager.spacing(8)) {
+                        Image(systemName: "calendar.badge.plus")
+                            .font(.system(size: adaptiveManager.fontSize(20)))
+                            .foregroundStyle(Color.primary)
 
-                    Text("添加到系统日历")
-                        .font(.system(size: adaptiveManager.fontSize(18), weight: .semibold))
+                        Text("添加到日历")
+                            .font(.system(size: adaptiveManager.fontSize(12), weight: .medium))
+                            .foregroundStyle(Color.primary)
+                    }
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, adaptiveManager.spacing(16))
+                    // .background(Color(.systemBackground))
                 }
-                .foregroundStyle(.white)
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, adaptiveManager.spacing(16))
-                .background(
-                    RoundedRectangle(cornerRadius: adaptiveManager.cornerRadius(12))
-                        .fill(
-                            LinearGradient(
-                                colors: [event.color, event.color.opacity(0.8)],
-                                startPoint: .leading,
-                                endPoint: .trailing
-                            )
-                        )
-                )
-            }
-            .buttonStyle(.plain)
-            .shadow(color: event.color.opacity(0.3), radius: 5, x: 0, y: 2)
+                .buttonStyle(.plain)
 
-            // 发送祝福按钮
-            Button(action: sendWishes) {
-                HStack(spacing: adaptiveManager.spacing(12)) {
-                    Image(systemName: "heart.fill")
-                        .font(.system(size: adaptiveManager.fontSize(18)))
+                // 分割线
+                Rectangle()
+                    .fill(Color(.systemGray4))
+                    .frame(width: 1)
+                    .padding(.vertical, adaptiveManager.spacing(8))
 
-                    Text("发送生日祝福")
-                        .font(.system(size: adaptiveManager.fontSize(18), weight: .semibold))
+                // 时间胶囊
+                Button(action: ToTimeCapsule) {
+                    VStack(spacing: adaptiveManager.spacing(8)) {
+                        Image(systemName: "capsule")
+                            .font(.system(size: adaptiveManager.fontSize(20)))
+                            .foregroundStyle(Color.primary)
+
+                        Text("时间胶囊")
+                            .font(.system(size: adaptiveManager.fontSize(12), weight: .medium))
+                            .foregroundStyle(Color.primary)
+                    }
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, adaptiveManager.spacing(16))
+                    // .background(Color(.systemBackground))
                 }
-                .foregroundStyle(.pink) // 改为粉红色
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, adaptiveManager.spacing(16))
-                .background(
-                    RoundedRectangle(cornerRadius: adaptiveManager.cornerRadius(12))
-                        .fill(Color.pink.opacity(0.1))
-                        .overlay(
-                            RoundedRectangle(cornerRadius: adaptiveManager.cornerRadius(12))
-                                .stroke(Color.pink.opacity(0.5), lineWidth: 1)
-                        )
-                )
+                .buttonStyle(.plain)
+
+                Rectangle()
+                    .fill(Color(.systemGray4))
+                    .frame(width: 1)
+                    .padding(.vertical, adaptiveManager.spacing(8))
+
+                // 发送祝福 Tab
+                Button(action: sendWishes) {
+                    VStack(spacing: adaptiveManager.spacing(8)) {
+                        Image(systemName: "heart.fill")
+                            .font(.system(size: adaptiveManager.fontSize(20)))
+                            .foregroundStyle(Color.primary)
+
+                        Text("发送祝福")
+                            .font(.system(size: adaptiveManager.fontSize(12), weight: .medium))
+                            .foregroundStyle(Color.primary)
+                    }
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, adaptiveManager.spacing(16))
+                    // .background(Color(.systemBackground))
+                }
+                .buttonStyle(.plain)
             }
-            .buttonStyle(.plain)
+            // 最大高度
+            .frame(maxHeight: adaptiveManager.spacing(80))
+            .background(Color(.systemBackground))
+            .cornerRadius(12)
+            .shadow(color: Color.black.opacity(0.03), radius: 8, x: 0, y: 2)
         }
     }
 }
 
-// MARK: - 统计项视图
-
-struct StatItemView: View {
-    let icon: String
-    let title: String
-    let value: String
-    let color: Color
-
-    var body: some View {
-        VStack(spacing: 8) {
-            Image(systemName: icon)
-                .font(.system(size: 20))
-                .foregroundStyle(color)
-
-            Text(value)
-                .font(.system(size: 16, weight: .bold, design: .rounded))
-                .foregroundStyle(.primary)
-                .lineLimit(1)
-
-            Text(title)
-                .font(.system(size: 12, weight: .medium))
-                .foregroundStyle(.secondary)
-        }
-        .padding(12)
-        .frame(maxWidth: .infinity)
-        .background(color.opacity(0.1))
-        .clipShape(RoundedRectangle(cornerRadius: 10))
-    }
-}
-
-// MARK: - 庆祝动画覆盖层
-
-struct CelebrationOverlayView: View {
-    @State private var animationTrigger = false
-
-    var body: some View {
-        ZStack {
-            ForEach(0 ..< 30, id: \.self) { _ in
-                ConfettiPiece()
-                    .offset(
-                        x: CGFloat.random(in: -200 ... 200),
-                        y: animationTrigger ? 800 : -100
-                    )
-                    .opacity(animationTrigger ? 0 : 1)
-                    .animation(
-                        .easeIn(duration: Double.random(in: 2 ... 4))
-                            .delay(Double.random(in: 0 ... 1)),
-                        value: animationTrigger
-                    )
-            }
-        }
-        .onAppear {
-            animationTrigger = true
-        }
-    }
-}
-
-struct ConfettiPiece: View {
-    private let colors: [Color] = [.red, .blue, .green, .yellow, .purple, .orange, .pink]
-    private let size = CGFloat.random(in: 8 ... 16)
-
-    var body: some View {
-        RoundedRectangle(cornerRadius: 2)
-            .fill(colors.randomElement() ?? .blue)
-            .frame(width: size, height: size)
-            .rotationEffect(.degrees(Double.random(in: 0 ... 360)))
-    }
-}
-
-// MARK: - 分享视图
+// MARK: - Share View
 
 struct ShareView: UIViewControllerRepresentable {
     let event: BirthdayEventModel
@@ -600,17 +365,14 @@ struct ShareView: UIViewControllerRepresentable {
         formatter.locale = Locale(identifier: "zh_CN")
 
         let shareText = """
-        🎂 \(event.name) 的生日信息
-        📅 生日日期：\(formatter.string(from: event.birthdayDate))
-        🎉 即将到来！
+        🎂 \(event.name) 的生日
+        📅 \(formatter.string(from: event.birthdayDate))
         """
 
-        let activityController = UIActivityViewController(
+        return UIActivityViewController(
             activityItems: [shareText],
             applicationActivities: nil
         )
-
-        return activityController
     }
 
     func updateUIViewController(_: UIActivityViewController, context _: Context) {}
@@ -619,25 +381,20 @@ struct ShareView: UIViewControllerRepresentable {
 // MARK: - Computed Properties
 
 private extension BirthdayDetailView {
-
-    private var daysUntilBirthday: Int {
+    var daysUntilBirthday: Int {
         BirthdayCalculator.daysUntilBirthday(event.birthdayDate, currentDate: currentDate)
     }
-
 
     var isToday: Bool {
         daysUntilBirthday == 0
     }
 
-    var isUpcoming: Bool {
-        daysUntilBirthday <= 7 && daysUntilBirthday > 0
-    }
-
     var formattedBirthdayDate: String {
-        let formatter = DateFormatter()
-        formatter.dateFormat = "M月d日"
-        formatter.locale = Locale(identifier: "zh_CN")
-        return formatter.string(from: event.birthdayDate)
+        let calendar = Self.calendar
+        let year = calendar.component(.year, from: event.birthdayDate)
+        let month = calendar.component(.month, from: event.birthdayDate)
+        let day = calendar.component(.day, from: event.birthdayDate)
+        return "\(year)年\(month)月\(day)日"
     }
 
     var calculatedAge: Int? {
@@ -655,7 +412,6 @@ private extension BirthdayDetailView {
         let ageComponents = calendar.dateComponents([.year], from: birthday, to: today)
 
         if let age = ageComponents.year, age >= 0 {
-            // 如果今年生日还没过，年龄要加1（即将到达的年龄）
             if daysUntilBirthday > 0 {
                 return age + 1
             }
@@ -666,16 +422,12 @@ private extension BirthdayDetailView {
     }
 
     var daysText: String {
-        if isToday {
-            return "0"
-        } else {
-            return "\(daysUntilBirthday)"
-        }
+        isToday ? "今天" : "\(daysUntilBirthday)"
     }
 
     var daysSubtitle: String {
         if isToday {
-            return "今天！"
+            return "生日快乐"
         } else if daysUntilBirthday == 1 {
             return "明天"
         } else {
@@ -686,23 +438,11 @@ private extension BirthdayDetailView {
     var daysColor: Color {
         switch daysUntilBirthday {
         case 0:
-            return .yellow
-        case 1 ... 3:
-            return .red
-        case 4 ... 7:
             return .orange
+        case 1 ... 7:
+            return .red
         default:
             return .blue
-        }
-    }
-
-    var specialReminderText: String {
-        if isToday {
-            return "今天是 \(event.name) 的生日！别忘了送上你的祝福哦～"
-        } else if daysUntilBirthday <= 3 {
-            return "\(event.name) 的生日就在 \(daysUntilBirthday) 天后，准备好惊喜了吗？"
-        } else {
-            return "\(event.name) 的生日还有 \(daysUntilBirthday) 天，提前准备礼物吧！"
         }
     }
 
@@ -726,33 +466,6 @@ private extension BirthdayDetailView {
         default: return "未知"
         }
     }
-
-    var daysSinceBirth: Int {
-        let calendar = Calendar.current
-        let components = calendar.dateComponents([.day], from: event.birthdayDate, to: currentDate)
-        return components.day ?? 0
-    }
-
-    var nextBirthdayDate: String {
-        let calendar = Calendar.current
-        let today = currentDate
-        var components = calendar.dateComponents([.month, .day], from: event.birthdayDate)
-        components.year = calendar.component(.year, from: today)
-
-        guard let birthdayThisYear = calendar.date(from: components) else { return "未知" }
-
-        if birthdayThisYear >= today {
-            let formatter = DateFormatter()
-            formatter.dateFormat = "M月d日"
-            return formatter.string(from: birthdayThisYear)
-        } else {
-            components.year! += 1
-            guard let birthdayNextYear = calendar.date(from: components) else { return "未知" }
-            let formatter = DateFormatter()
-            formatter.dateFormat = "M月d日"
-            return formatter.string(from: birthdayNextYear)
-        }
-    }
 }
 
 // MARK: - Actions
@@ -763,31 +476,23 @@ private extension BirthdayDetailView {
         let status = EKEventStore.authorizationStatus(for: .event)
 
         switch status {
-        case .authorized:
-            // 权限已授予，直接添加事件
+        case .authorized, .fullAccess, .writeOnly:
             addEvent(to: eventStore)
         case .notDetermined:
-            // 尚未请求权限，现在请求
             eventStore.requestFullAccessToEvents { granted, error in
                 DispatchQueue.main.async {
                     if granted, error == nil {
                         self.addEvent(to: eventStore)
                     } else {
-                        self.calendarMessage = "无法访问日历，请在系统“设置”中允许本应用访问日历权限"
+                        self.calendarMessage = "无法访问日历，请在系统设置中允许访问权限"
                         self.showCalendarResult = true
                     }
                 }
             }
         case .denied, .restricted:
-            // 权限被拒绝或受限，提示用户去设置
-            calendarMessage = "无法访问日历，请在系统“设置”中允许本应用访问日历权限"
+            calendarMessage = "无法访问日历，请在系统设置中允许访问权限"
             showCalendarResult = true
-        case .fullAccess:
-            addEvent(to: eventStore)
-        case .writeOnly:
-            addEvent(to: eventStore)
         @unknown default:
-            // 处理未来可能出现的未知状态
             calendarMessage = "未知的日历访问状态"
             showCalendarResult = true
         }
@@ -797,45 +502,40 @@ private extension BirthdayDetailView {
         let calendarEvent = EKEvent(eventStore: eventStore)
         calendarEvent.title = "\(event.name) 的生日"
         calendarEvent.notes = event.note.isEmpty ? "生日提醒" : event.note
-
-        // 设置为全天事件
         calendarEvent.isAllDay = true
         calendarEvent.startDate = event.birthdayDate
         calendarEvent.endDate = event.birthdayDate
 
-        // 设置每年重复
         let recurrenceRule = EKRecurrenceRule(
             recurrenceWith: .yearly,
             interval: 1,
             end: nil
         )
         calendarEvent.recurrenceRules = [recurrenceRule]
-
-        // 添加提醒（生日当天和前一天）
-        calendarEvent.addAlarm(EKAlarm(relativeOffset: 0)) // 当天
-        calendarEvent.addAlarm(EKAlarm(relativeOffset: -86400)) // 前一天 (24 * 60 * 60)
-
-        // 使用默认日历
+        calendarEvent.addAlarm(EKAlarm(relativeOffset: 0))
+        calendarEvent.addAlarm(EKAlarm(relativeOffset: -86400))
         calendarEvent.calendar = eventStore.defaultCalendarForNewEvents
 
         do {
             try eventStore.save(calendarEvent, span: .futureEvents)
-            calendarMessage = "已成功添加到系统日历！"
+            calendarMessage = "已成功添加到系统日历"
         } catch {
-            calendarMessage = "添加到日历失败：\(error.localizedDescription)"
+            calendarMessage = "添加失败：\(error.localizedDescription)"
         }
         showCalendarResult = true
     }
 
     func sendWishes() {
-        // 这里可以集成短信、微信等分享功能
         let wishesText = "🎂 祝 \(event.name) 生日快乐！🎉"
-
         if let url = URL(string: "sms:&body=\(wishesText.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? "")") {
             if UIApplication.shared.canOpenURL(url) {
                 UIApplication.shared.open(url)
             }
         }
+    }
+
+    func ToTimeCapsule() {
+        ///
     }
 }
 
@@ -846,8 +546,8 @@ private extension BirthdayDetailView {
         BirthdayDetailView(
             event: testBirthdayEventModel,
             store: EventStore(),
-            onEdit: {},
-            onDelete: { _ in }
+            onDelete: { _ in },
+            onSave: { _ in }
         )
         .environmentObject(AdaptiveLayoutManager.shared)
     }

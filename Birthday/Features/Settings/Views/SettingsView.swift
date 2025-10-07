@@ -8,16 +8,15 @@
 import SwiftUI
 
 struct SettingsView: View {
-    @State private var wifiEnabled = true
-    @State private var bluetoothEnabled = false
     @State private var notificationsEnabled = true
     @State private var cloudSyncEnabled = true
-    @State private var brightness: Double = 50
-    @State private var deviceName = "我的iPhone"
     @ObservedObject private var themeManager = ThemeManager.shared
     @ObservedObject private var languageManager = LanguageManager.shared
     @EnvironmentObject var adaptiveManager: AdaptiveLayoutManager
-    @State private var showingThemeSelection = false
+    @Environment(\.dismiss) private var dismiss
+
+    @AppStorage("showLunarCalendar") private var showLunar = false
+    @AppStorage("startWithMonday") private var startWithMonday = false
 
     var body: some View {
         NavigationStack {
@@ -30,16 +29,14 @@ struct SettingsView: View {
                     // 通用
                     SettingsSection(header: String(localized: "general_settings")) {
                         SettingRow.navigationLink(iconType: .profile, title: String(localized: "profile"), destination: ProfileView())
-                        Divider()
-
+                        
                         SettingRow.detailLink(
                             iconType: .language,
                             title: String(localized: "language_region"),
                             detail: languageManager.getLanguageDisplayName(),
                             destination: LanguageSelectionView()
                         )
-                        Divider()
-
+                        
                         SettingRow.detailLink(
                             iconType: .appearance,
                             title: String(localized: "appearance"),
@@ -53,11 +50,16 @@ struct SettingsView: View {
                         SettingRow.navigationLink(iconType: .notifications, title: String(localized: "notifications"), destination: NotificationSettingsView())
                     }
 
+                    //日历设置
+                    SettingsSection(header: String(localized: "calendar_settings")) {
+                        SettingRow.toggle(iconType: .calendar, title: String(localized: "show_lunar_calendar"), isOn: $showLunar)
+                        SettingRow.toggle(iconType: .calendar, title: String(localized: "start_with_monday"), isOn: $startWithMonday)
+                    }
+
                     // 数据与备份
                     SettingsSection(header: String(localized: "data_and_backup")) {
                         // 云同步
                         SettingRow.toggle(iconType: .cloud, title: String(localized: "cloud_sync"), isOn: $cloudSyncEnabled)
-                        Divider()
                         // 导出
                         SettingRow.navigationLink(iconType: .exportData, title: String(localized: "export_data"), destination: ExportDataView())
                     }
@@ -66,7 +68,6 @@ struct SettingsView: View {
                     SettingsSection(header: String(localized: "about_app")) {
                         // 分享应用
                         SettingRow.navigationLink(iconType: .share, title: String(localized: "share"), destination: ShareAppView())
-                        Divider()
                         // 评价
                         SettingRow.navigationLink(iconType: .rate, title: String(localized: "rate"), destination: RateAppView())
                         // 反馈
@@ -75,10 +76,8 @@ struct SettingsView: View {
 
                     SettingsSection {
                         SettingRow.navigationLink(iconType: .privacy, title: String(localized: "privacy"), destination: PrivacyView())
-                        Divider()
                         SettingRow.navigationLink(iconType: .terms, title: String(localized: "terms"), destination: TermsView())
                     }
-                    // .padding(.bottom, 20)
                     //版本信息
                     Text("Version 1.0")
                         .font(.system(size: adaptiveManager.fontSize(12)))
@@ -86,9 +85,24 @@ struct SettingsView: View {
                         .padding(.vertical, adaptiveManager.spacing(20))
                 }
                 .navigationTitle(String(localized: "title_settings"))
-                .navigationBarTitleDisplayMode(.large)
+                .navigationBarTitleDisplayMode(.inline)
+                .navigationBarBackButtonHidden(true)
+                .toolbar {
+                    ToolbarItem(placement: .navigationBarLeading) {
+                        Button(action: {
+                            dismiss()
+                        }) {
+                            HStack(spacing: 4) {
+                                Image(systemName: "chevron.left")
+                                    .font(.system(size: 16, weight: .medium))
+                            }
+                            .foregroundColor(.blue) // 自定义颜色，可以改为你想要的颜色
+                        }
+                    }
+                }
             }
             .background(Color(.systemGroupedBackground))
         }
+        .toolbar(.hidden, for: .tabBar)
     }
 }

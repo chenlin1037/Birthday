@@ -63,14 +63,15 @@ struct EventRowView: View {
             // 倒计时信息
             VStack(alignment: .trailing, spacing: adaptiveManager.spacing(2)) {
                 Text(birthdayStatus.text)
-                    .font(.system(size: adaptiveManager.fontSize(13), weight: .medium))
-                    .foregroundColor(birthdayStatus.color)
+                    .font(.system(size: adaptiveManager.fontSize(14), weight: .medium))
+                    .foregroundColor(.primary)
                 
-                if daysUntilBirthday > 0 {
-                    Text("生日倒计时")
-                        .font(.system(size: adaptiveManager.fontSize(10)))
-                        .foregroundColor(.secondary)
-                }
+                
+
+                //显示年龄
+                Text(" \(BirthdayCalculator.nextBirthdayAge(from: event.birthdayDate)) 岁")
+                    .font(.system(size: adaptiveManager.fontSize(14)))
+                    .foregroundColor(.primary)
             }
         }
         .padding(.vertical, adaptiveManager.spacing(12))
@@ -78,17 +79,17 @@ struct EventRowView: View {
         .contentShape(Rectangle())
         }
         // 以下是原有的手势和样式，可以根据需要保留或调整
-        .simultaneousGesture(
-            LongPressGesture(minimumDuration: 0, maximumDistance: .infinity)
-                .onChanged { pressing in
-                    withAnimation(.easeInOut(duration: 0.1)) {
-                        isPressed = pressing
-                    }
-                }
-        )
-        .scaleEffect(isPressed ? 0.98 : 1.0)
-        .animation(.easeInOut(duration: 0.1), value: isPressed)
-        .buttonStyle(.plain)
+        // .simultaneousGesture(
+        //     LongPressGesture(minimumDuration: 0, maximumDistance: .infinity)
+        //         .onChanged { pressing in
+        //             withAnimation(.easeInOut(duration: 0.1)) {
+        //                 isPressed = pressing
+        //             }
+        //         }
+        // )
+        // .scaleEffect(isPressed ? 0.98 : 1.0)
+        // .animation(.easeInOut(duration: 0.1), value: isPressed)
+        // .buttonStyle(.plain)
         .onReceive(timer) { _ in
             // 每分钟更新一次当前日期
             currentDate = Date()

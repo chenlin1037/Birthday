@@ -260,10 +260,8 @@ private extension DailyView {
     var dateTextColor: Color {
         if isToday && isSelected {
             return .white
-        } else if isSelected {
+        } else if isSelected || isToday {
             return .white
-        } else if isWeekend && isInCurrentMonth {
-            return .red.opacity(0.8)
         } else if isInCurrentMonth {
             return Color.primary
         } else {
@@ -274,7 +272,7 @@ private extension DailyView {
     var lunarTextColor: Color {
         if hasFestival && !isSelected && !isToday {
             return Color.red
-        } else if isToday && isSelected {
+        } else if isToday || isSelected {
             return .white.opacity(0.8)
         } else if isSelected {
             return .white.opacity(0.8)

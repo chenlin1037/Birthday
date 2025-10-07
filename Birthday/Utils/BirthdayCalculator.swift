@@ -56,13 +56,13 @@ struct BirthdayCalculator {
         
         switch days {
         case 0:
-            return ("今天生日！", "red")
+            return ("今天生日", "red")
         case 1:
             return ("明天生日", "orange")
         case 2...7:
-            return ("还有\(days)天", "blue")
+            return ("\(days)天后", "blue")
         default:
-            return ("还有\(days)天", "secondary")
+            return ("\(days)天后", "primary")
         }
     }
     

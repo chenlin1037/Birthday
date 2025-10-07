@@ -8,9 +8,6 @@ struct EventDetailView: View {
     let onSave: ((BirthdayEventModel) -> Void)?
     let onDelete: ((BirthdayEventModel) -> Void)?
     
-    // Navigation states
-    @State private var showingEditView = false
-    
     // Use shared EventStore from environment
     @EnvironmentObject var eventStore: EventStore
     
@@ -28,20 +25,18 @@ struct EventDetailView: View {
         BirthdayDetailView(
             event: event,
             store: eventStore,
-            onEdit: {
-                showingEditView = true
-            },
-            onDelete: onDelete
+            onDelete: onDelete,
+            onSave: onSave
         )
-        .sheet(isPresented: $showingEditView) {
-            if let onSave = onSave {
-                BirthdayEditView(
-                    event: event,
-                    onSave: onSave
-                )
-                .presentationDetents([.fraction(0.75)])
-            }
-        }
+        // .sheet(isPresented: $navigateToEditView) {
+        //     if let onSave = onSave {
+        //         BirthdayEditView(
+        //             event: event,
+        //             onSave: onSave
+        //         )
+        //         .presentationDetents([.fraction(0.75)])
+        //     }
+        // }
     }
 }
 

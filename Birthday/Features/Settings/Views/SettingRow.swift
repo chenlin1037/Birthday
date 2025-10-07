@@ -10,10 +10,10 @@ import SwiftUI
 // MARK: - 图标配置枚举
 
 enum SettingIconType {
-    case general, notifications, privacy, screen, battery, wifi, bluetooth, cellular
-    case language, appearance, keyboard, accessibility, storage, camera, photos
-    case appstore, safari, mail, messages, facetime, music
-    case resetSettings, exportData, deviceInfo, cloud
+    case general, notifications, privacy
+    case language, appearance
+    case appstore
+    case exportData, cloud, calendar
     case profile, premium, share, rate, terms, feedback
 
     var icon: String {
@@ -21,28 +21,12 @@ enum SettingIconType {
         case .general: return "gear"
         case .notifications: return "bell.badge"
         case .privacy: return "hand.raised"
-        case .screen: return "display"
-        case .battery: return "battery.100"
-        case .wifi: return "wifi"
-        case .bluetooth: return "wave.3.right.circle"
-        case .cellular: return "antenna.radiowaves.left.and.right"
         case .language: return "globe"
         case .appearance: return "paintbrush"
-        case .keyboard: return "keyboard"
-        case .accessibility: return "accessibility"
-        case .storage: return "internaldrive"
-        case .camera: return "camera"
-        case .photos: return "photo"
         case .appstore: return "app.badge"
-        case .safari: return "safari"
-        case .mail: return "envelope"
-        case .messages: return "message"
-        case .facetime: return "video"
-        case .music: return "music.note"
-        case .resetSettings: return "arrow.clockwise"
         case .exportData: return "square.and.arrow.up"
-        case .deviceInfo: return "info.circle"
         case .cloud: return "cloud"
+        case .calendar: return "calendar"
         case .profile: return "person"
         case .premium: return "star.fill"
         case .share: return "square.and.arrow.up"
@@ -57,28 +41,12 @@ enum SettingIconType {
         case .general: return .gray
         case .notifications: return .red
         case .privacy: return .blue
-        case .screen: return .blue
-        case .battery: return .green
-        case .wifi: return .blue
-        case .bluetooth: return .blue
-        case .cellular: return .green
         case .language: return .blue
         case .appearance: return .green
-        case .keyboard: return .gray
-        case .accessibility: return .blue
-        case .storage: return .blue
-        case .camera: return .gray
-        case .photos: return .yellow
         case .appstore: return .blue
-        case .safari: return .blue
-        case .mail: return .blue
-        case .messages: return .green
-        case .facetime: return .green
-        case .music: return .red
-        case .resetSettings: return .red
         case .exportData: return .blue
-        case .deviceInfo: return .gray
         case .cloud: return .blue
+        case .calendar: return .blue
         case .profile: return .orange
         case .premium: return .yellow
         case .share: return .red
@@ -92,10 +60,10 @@ enum SettingIconType {
 // MARK: - 设置行类型枚举
 
 enum SettingRowType {
-    case navigationLink(destination: AnyView)// 导航链接类型
-    case navigationSheet(destination: AnyView)// 导航弹出类型
-    case toggle(binding: Binding<Bool>)// 开关类型
-    case detailLink(text: String, destination: AnyView)// 详情链接类型
+    case navigationLink(destination: AnyView) // 导航链接类型
+    case navigationSheet(destination: AnyView) // 导航弹出类型
+    case toggle(binding: Binding<Bool>) // 开关类型
+    case detailLink(text: String, destination: AnyView) // 详情链接类型
     case stepper(value: Binding<Double>, range: ClosedRange<Double>, step: Double = 1.0) // 用于亮度调节
     case picker(selection: Binding<String>, options: [String], action: (() -> Void)? = nil) // 用于语言选择
     case textField(text: Binding<String>, placeholder: String = "") // 用于文本输入
@@ -119,7 +87,7 @@ enum SettingRowType {
 
 struct SettingRow: View {
     @EnvironmentObject var adaptiveManager: AdaptiveLayoutManager
-    
+
     let iconType: SettingIconType
     let title: String
     let type: SettingRowType
@@ -160,6 +128,7 @@ struct SettingRow: View {
                 }
         }
     }
+
     private var titleColor: Color {
         switch type {
         case let .button(style, _):
@@ -295,16 +264,16 @@ struct SettingRow: View {
 
 // MARK: - 设置分组组件
 
-struct SettingsSection<Content: View>: View {
+struct SettingsSection: View {
     @EnvironmentObject var adaptiveManager: AdaptiveLayoutManager
     let header: String?
     let footer: String?
-    @ViewBuilder var content: Content
+    let rows: [SettingRow]
 
-    init(header: String? = nil, footer: String? = nil, @ViewBuilder content: () -> Content) {
+    init(header: String? = nil, footer: String? = nil, @SettingRowBuilder rows: () -> [SettingRow]) {
         self.header = header
         self.footer = footer
-        self.content = content()
+        self.rows = rows()
     }
 
     var body: some View {
@@ -312,28 +281,61 @@ struct SettingsSection<Content: View>: View {
             // Header部分 - 使用适配字体
             if let header = header {
                 Text(header)
-                    .adaptiveFont(size: 13, weight: .regular) // 使用适配字体替代 .font(.footnote)
+                    .adaptiveFont(size: 13, weight: .regular)
                     .foregroundColor(Color(.secondaryLabel))
                     .textCase(.uppercase)
-                    .adaptivePadding(.horizontal, 16) // 使用适配内边距
+                    .adaptivePadding(.horizontal, 16)
             }
 
-            // 主要内容区域
+            // 主要内容区域 - 自动添加分隔线
             VStack(spacing: adaptiveManager.spacing(0)) {
-                content
+                ForEach(0..<rows.count, id: \.self) { index in
+                    rows[index]
+                    
+                    // 在非最后一行后添加分隔线
+                    if index < rows.count - 1 {
+                        Divider()
+                            .adaptivePadding(.leading, 16)
+                    }
+                }
             }
             .background(Color(.secondarySystemGroupedBackground))
-            .clipShape(RoundedRectangle(cornerRadius: adaptiveManager.cornerRadius(10))) // 使用适配圆角
-            .adaptivePadding(.horizontal, 16) // 使用适配内边距
+            .clipShape(RoundedRectangle(cornerRadius: adaptiveManager.cornerRadius(10)))
+            .adaptivePadding(.horizontal, 16)
 
             // Footer部分 - 使用适配字体
             if let footer = footer {
                 Text(footer)
-                    .adaptiveFont(size: 13, weight: .regular) // 使用适配字体
+                    .adaptiveFont(size: 13, weight: .regular)
                     .foregroundColor(Color(.secondaryLabel))
-                    .adaptivePadding(.horizontal, 16) // 使用适配内边距
+                    .adaptivePadding(.horizontal, 16)
             }
         }
+    }
+}
+
+// MARK: - SettingRow Builder
+
+@resultBuilder
+struct SettingRowBuilder {
+    static func buildBlock(_ rows: SettingRow...) -> [SettingRow] {
+        rows
+    }
+    
+    static func buildArray(_ rows: [SettingRow]) -> [SettingRow] {
+        rows
+    }
+    
+    static func buildOptional(_ row: SettingRow?) -> [SettingRow] {
+        row.map { [$0] } ?? []
+    }
+    
+    static func buildEither(first row: SettingRow) -> [SettingRow] {
+        [row]
+    }
+    
+    static func buildEither(second row: SettingRow) -> [SettingRow] {
+        [row]
     }
 }
 
@@ -372,5 +374,3 @@ extension SettingRow {
 }
 
 // MARK: - 使用示例
-
-

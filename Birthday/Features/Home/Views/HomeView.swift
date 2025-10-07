@@ -9,55 +9,91 @@ import SwiftUI
 
 struct HomeView: View {
     @AppStorage("profileName") private var profileName: String = ""
+    @State private var navigateToSettings = false
+    @State private var navigateToAddEventView = false
+    @State private var selectedDate = Date()
+    @EnvironmentObject var store: EventStore
+    @EnvironmentObject var eventStore: EventStore
     var body: some View {
         NavigationStack {
             VStack {
                 SearchView()
             }
-            .navigationTitle(greetingMessage) // 根据时间显示问候语
-            .navigationBarTitleDisplayMode(.large) // 大标题模式（默认首页会是这个效果）
+            // .sheet(isPresented: $showAddEventView) {
+            //     AddEventView(store: store, showAddEventView: $showAddEventView, selectedDate: $selectedDate)
+            //         .presentationDetents([.fraction(0.5)])
+            // }
+            .navigationDestination(isPresented: $navigateToSettings) {
+                SettingsView()
+            }
+            .navigationDestination(isPresented: $navigateToAddEventView) {
+                AddEventView(
+                    store: eventStore,
+                    showAddEventView: $navigateToAddEventView,
+                    selectedDate: $selectedDate
+                )
+            }
+            .navigationTitle("iBirthday")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                // Button("Add Section", systemImage: "plus", action: {
+                //     showAddEventView = true
+                // })
+                ToolbarItem(placement: .navigationBarTrailing) {
+                    Button("Add Birthday", systemImage: "plus", action: {
+                        navigateToAddEventView = true
+                    })
+                }
+
+                ToolbarItem(placement: .navigationBarLeading) {
+                    Button("Settings", systemImage: "slider.horizontal.3", action: {
+                        navigateToSettings = true
+                    })
+                }
+            }
         }
     }
 }
 
-private extension HomeView {
-    /// 根据当前时间返回相应的问候语
-    var greetingTime: String {
-        let hour = Calendar.current.component(.hour, from: Date())
+// private extension HomeView {
+//     /// 根据当前时间返回相应的问候语
+//     var greetingTime: String {
+//         let hour = Calendar.current.component(.hour, from: Date())
 
-        switch hour {
-        case 5 ..< 12:
-            return "早上好"
-        case 12 ..< 18:
-            return "下午好"
-        case 18 ..< 22:
-            return "晚上好"
-        default:
-            return "夜深了"
-        }
-    }
+//         switch hour {
+//         case 5 ..< 12:
+//             return "早上好"
+//         case 12 ..< 18:
+//             return "下午好"
+//         case 18 ..< 22:
+//             return "晚上好"
+//         default:
+//             return "夜深了"
+//         }
+//     }
 
-    //时间加名字
-    var greetingMessage: String {
-        return "\(greetingTime) \(profileName)"
-    }
-}
+//     //时间加名字
+//     var greetingMessage: String {
+//         return "\(greetingTime) \(profileName)"
+//     }
+// }
 
 struct SearchView: View {
     @EnvironmentObject var adaptiveManager: AdaptiveLayoutManager
     @EnvironmentObject var store: EventStore
+    @EnvironmentObject var eventStore: EventStore
     @State private var searchQuery = ""
     @State private var showAddEventView = false
     @State private var selectedDate = Date()
     @State private var selectedFilter: SearchFilter = .all
     @State private var searchHistory: [String] = []
-    
+
     enum SearchFilter: String, CaseIterable {
         case all = "全部"
         case thisMonth = "本月生日"
         case upcoming = "即将到来"
         case passed = "已过生日"
-        
+
         var icon: String {
             switch self {
             case .all: return "list.bullet"
@@ -70,7 +106,7 @@ struct SearchView: View {
 
     private var filteredEvents: [BirthdayEventModel] {
         var events = store.events
-        
+
         // 首先按筛选类型过滤
         switch selectedFilter {
         case .all:
@@ -89,7 +125,7 @@ struct SearchView: View {
                 return daysUntil > 180
             }
         }
-        
+
         // 然后按搜索查询过滤
         if searchQuery.isEmpty {
             return events
@@ -99,7 +135,7 @@ struct SearchView: View {
                 if event.name.localizedCaseInsensitiveContains(searchQuery) {
                     return true
                 }
-                
+
                 // 2. 拼音搜索
                 let pinyinName = event.name.applyingTransform(.mandarinToLatin, reverse: false)?
                     .applyingTransform(.stripDiacritics, reverse: false)?
@@ -107,25 +143,22 @@ struct SearchView: View {
                 if pinyinName.localizedCaseInsensitiveContains(searchQuery) {
                     return true
                 }
-                
+
                 // 3. 备注搜索
                 if event.note.localizedCaseInsensitiveContains(searchQuery) {
                     return true
                 }
-                
+
                 return false
             }
         }
     }
-    
 
     var body: some View {
         VStack(spacing: 0) {
-            // 搜索栏区域
-            searchSection
-            
             // 筛选标签区域
             if !store.events.isEmpty {
+                searchSection
                 filterTagsSection
             }
 
@@ -139,12 +172,12 @@ struct SearchView: View {
                     eventsList
                 }
             }
-            
+
             Spacer()
         }
         .background(Color(.systemGroupedBackground))
         .sheet(isPresented: $showAddEventView) {
-            AddEventView(store: store, showAddEventView: $showAddEventView,selectedDate:$selectedDate)
+            AddEventView(store: store, showAddEventView: $showAddEventView, selectedDate: $selectedDate)
                 .presentationDetents([.medium])
         }
     }
@@ -152,53 +185,68 @@ struct SearchView: View {
     @ViewBuilder
     var emptyStateView_home: some View {
         VStack(spacing: adaptiveManager.spacing(16)) {
+            Spacer()
             // 动画装饰
-            ZStack {
-                Circle()
-                    .fill(Color.gray.opacity(0.1))
-                    .frame(width: adaptiveManager.width(80), height: adaptiveManager.height(80))
+            HStack {
+                // Circle()
+                //     .fill(Color.gray.opacity(0.1))
+                //     .frame(width: adaptiveManager.width(80), height: adaptiveManager.height(80))
 
                 Image(systemName: "calendar.badge.exclamationmark")
-                    .font(.system(size: adaptiveManager.fontSize(28)))
-                    .foregroundStyle(.tertiary)
+                    .font(.system(size: adaptiveManager.fontSize(32)))
+                    .foregroundStyle(.blue)
                     .symbolEffect(.bounce, value: filteredEvents.isEmpty)
+
+                Text("home.empty.title")
+                    .font(.system(size: adaptiveManager.fontSize(28), weight: .semibold))
+                    .foregroundStyle(.primary)
             }
 
             VStack(spacing: adaptiveManager.spacing(8)) {
-                Text("home.empty.title")
-                    .font(.system(size: adaptiveManager.fontSize(18), weight: .semibold))
-                    .foregroundStyle(.secondary)
+                // Text("home.empty.title")
+                //     .font(.system(size: adaptiveManager.fontSize(18), weight: .semibold))
+                //     .foregroundStyle(.secondary)
 
-                Text("添加朋友和家人的生日，不错过任何重要时刻")
-                    .font(.system(size: adaptiveManager.fontSize(12), weight: .regular))
-                    .foregroundStyle(.tertiary)
+                Text("home.empty.subtitle")
+                    .font(.system(size: adaptiveManager.fontSize(15), weight: .regular))
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
+                    .lineLimit(2)
+
+                // 空一行
+                Text("")
+
+                Text("home.empty.description")
+                    .font(.system(size: adaptiveManager.fontSize(15), weight: .regular))
+                    .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
                     .lineLimit(2)
             }
 
-            // 可选的添加按钮提示
-            Button(action: {
-                showAddEventView = true
-            }) {
-                HStack(spacing: adaptiveManager.spacing(6)) {
-                    Image(systemName: "plus.circle.fill")
-                        .font(.system(size: adaptiveManager.fontSize(12)))
-                    Text("添加生日")
-                        .font(.system(size: adaptiveManager.fontSize(12), weight: .medium))
-                }
-                .padding(.horizontal, adaptiveManager.spacing(12))
-                .padding(.vertical, adaptiveManager.spacing(6))
-                .background(Color.blue.opacity(0.1))
-                .foregroundStyle(Color.blue)
-                .cornerRadius(adaptiveManager.cornerRadius(12))
-            }
-            .buttonStyle(.plain)
+            // // 可选的添加按钮提示
+            // Button(action: {
+            //     showAddEventView = true
+            // }) {
+            //     HStack(spacing: adaptiveManager.spacing(6)) {
+            //         Image(systemName: "plus.circle.fill")
+            //             .font(.system(size: adaptiveManager.fontSize(12)))
+            //         Text("添加生日")
+            //             .font(.system(size: adaptiveManager.fontSize(12), weight: .medium))
+            //     }
+            //     .padding(.horizontal, adaptiveManager.spacing(12))
+            //     .padding(.vertical, adaptiveManager.spacing(6))
+            //     .background(Color.blue.opacity(0.1))
+            //     .foregroundStyle(Color.blue)
+            //     .cornerRadius(adaptiveManager.cornerRadius(12))
+            // }
+            // .buttonStyle(.plain)
+            Spacer()
         }
         .frame(maxWidth: .infinity)
         .padding(.horizontal, adaptiveManager.spacing(40))
-        .padding(.vertical, adaptiveManager.spacing(32))
+        // .padding(.vertical, adaptiveManager.spacing(32))
     }
-    
+
     private var searchSection: some View {
         VStack(spacing: adaptiveManager.spacing(12)) {
             // 自定义搜索栏
@@ -251,7 +299,7 @@ struct SearchView: View {
                         .foregroundColor(.secondary)
 
                     Spacer()
-                    
+
                     // 筛选器指示器
                     if selectedFilter != .all {
                         Text(selectedFilter.rawValue)
@@ -268,8 +316,9 @@ struct SearchView: View {
             }
         }
     }
-    
+
     // MARK: - 筛选标签区域
+
     private var filterTagsSection: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: adaptiveManager.spacing(12)) {
@@ -282,10 +331,10 @@ struct SearchView: View {
         .padding(.vertical, adaptiveManager.spacing(8))
         .padding(.horizontal)
     }
-    
+
     private func filterTag(_ filter: SearchFilter) -> some View {
         let isSelected = selectedFilter == filter
-        
+
         return Button(action: {
             withAnimation(.easeInOut(duration: 0.2)) {
                 selectedFilter = filter
@@ -294,7 +343,7 @@ struct SearchView: View {
             HStack(spacing: adaptiveManager.spacing(6)) {
                 Image(systemName: filter.icon)
                     .font(.system(size: adaptiveManager.fontSize(12)))
-                
+
                 Text(filter.rawValue)
                     .font(.system(size: adaptiveManager.fontSize(14), weight: isSelected ? .semibold : .medium))
             }
@@ -313,31 +362,33 @@ struct SearchView: View {
 
     private var eventsList: some View {
         ScrollView {
-            LazyVStack(spacing: adaptiveManager.spacing(12)) {
+            LazyVStack(spacing: 0) {
                 ForEach(filteredEvents) { event in
-                    // EventRow2View(
-                    //     event: event,
-                    //     adaptiveManager: adaptiveManager
-                    // )
-                    EventRowView(
-                        event: event,
-                        onSave: { updatedEvent in
-                            store.updateEvent(updatedEvent)
-                        },
-                        onDelete: { eventToDelete in
-                            _ = store.deleteEvent(by: eventToDelete.id)
-                        }
-                    )
-                    .background(
-                        RoundedRectangle(cornerRadius: adaptiveManager.spacing(12))
-                            .fill(Color(.secondarySystemGroupedBackground)) // 修复：改为 secondarySystemGroupedBackground
-                            .shadow(
-                                color: Color.black.opacity(0.08),
-                                radius: adaptiveManager.spacing(4),
-                                x: 0,
-                                y: 2
-                            )
-                    )
+                    VStack(spacing: 0) {
+                        EventRowView(
+                            event: event,
+                            onSave: { updatedEvent in
+                                store.updateEvent(updatedEvent)
+                            },
+                            onDelete: { eventToDelete in
+                                _ = store.deleteEvent(by: eventToDelete.id)
+                            }
+                        )
+                        // .background(
+                        //     RoundedRectangle(cornerRadius: adaptiveManager.spacing(12))
+                        //         .fill(Color(.secondarySystemGroupedBackground)) // 修复：改为 secondarySystemGroupedBackground
+                        //         .shadow(
+                        //             color: Color.black.opacity(0.08),
+                        //             radius: adaptiveManager.spacing(4),
+                        //             x: 0,
+                        //             y: 2
+                        //         )
+                        // )
+                        Divider()
+                            .padding(.horizontal, adaptiveManager.spacing(24))
+                            .opacity(0.6)
+                    }
+                    .transition(.opacity.combined(with: .scale(scale: 0.95)))
                 }
             }
             .padding(.horizontal, adaptiveManager.spacing(16))
@@ -383,7 +434,7 @@ struct SearchView: View {
                         .multilineTextAlignment(.center)
                 }
             }
-            
+
             // 建议操作
             VStack(spacing: adaptiveManager.spacing(8)) {
                 if !searchQuery.isEmpty {
@@ -395,7 +446,7 @@ struct SearchView: View {
                     .font(.system(size: adaptiveManager.fontSize(14), weight: .medium))
                     .foregroundColor(.blue)
                 }
-                
+
                 if selectedFilter != .all {
                     Button("显示全部") {
                         withAnimation(.easeInOut(duration: 0.2)) {

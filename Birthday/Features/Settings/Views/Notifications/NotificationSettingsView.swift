@@ -42,6 +42,14 @@ struct NotificationSettingsView: View {
                         Text("通知设置")
                             .font(.system(size: adaptiveManager.fontSize(17), weight: .semibold))
                     }
+                    
+                    // Hierarchy Management Info Section
+                    Section {
+                        hierarchyInfoCard
+                    } header: {
+                        Text("通知优先级说明")
+                            .font(.system(size: adaptiveManager.fontSize(17), weight: .semibold))
+                    }
                 }
             }
             .navigationTitle("通知设置")
@@ -89,10 +97,92 @@ struct NotificationSettingsView: View {
             }
         }
         .padding(adaptiveManager.spacing(16))
-        .background(
-            RoundedRectangle(cornerRadius: adaptiveManager.cornerRadius(12))
-                .fill(Color(.systemGray6))
-        )
+        // .background(
+        //     RoundedRectangle(cornerRadius: adaptiveManager.cornerRadius(12))
+        //         .fill(Color(.systemGray6))
+        // )
+    }
+    
+    // MARK: - Hierarchy Info Card
+    private var hierarchyInfoCard: some View {
+        VStack(alignment: .leading, spacing: adaptiveManager.spacing(16)) {
+            HStack {
+                Image(systemName: "list.number")
+                    .foregroundColor(.blue)
+                    .font(.system(size: adaptiveManager.fontSize(20), weight: .medium))
+                
+                Text("通知优先级规则")
+                    .font(.system(size: adaptiveManager.fontSize(17), weight: .semibold))
+                
+                Spacer()
+            }
+            
+            VStack(alignment: .leading, spacing: adaptiveManager.spacing(12)) {
+                hierarchyRuleRow(
+                    number: "1",
+                    title: "个性化设置优先",
+                    description: "如果生日事件设置了个性化通知，将使用个性化设置",
+                    color: .green
+                )
+                
+                hierarchyRuleRow(
+                    number: "2", 
+                    title: "全局开关控制",
+                    description: "如果全局通知关闭，所有通知都不会发送",
+                    color: .orange
+                )
+                
+                hierarchyRuleRow(
+                    number: "3",
+                    title: "全局设置兜底",
+                    description: "没有个性化设置的生日将使用这里的全局设置",
+                    color: .blue
+                )
+            }
+            
+            HStack {
+                Image(systemName: "info.circle.fill")
+                    .foregroundColor(.secondary)
+                    .font(.system(size: adaptiveManager.fontSize(14)))
+                
+                Text("在添加生日时可以为每个生日设置个性化提醒")
+                    .font(.system(size: adaptiveManager.fontSize(12)))
+                    .foregroundColor(.secondary)
+                    .multilineTextAlignment(.leading)
+            }
+        }
+        .padding(adaptiveManager.spacing(16))
+        // .background(
+        //     RoundedRectangle(cornerRadius: adaptiveManager.cornerRadius(12))
+        //         .fill(Color(.systemGray6))
+        // )
+    }
+    
+    private func hierarchyRuleRow(number: String, title: String, description: String, color: Color) -> some View {
+        HStack(alignment: .top, spacing: adaptiveManager.spacing(12)) {
+            ZStack {
+                Circle()
+                    .fill(color)
+                    .frame(width: adaptiveManager.spacing(24), height: adaptiveManager.spacing(24))
+                
+                Text(number)
+                    .font(.system(size: adaptiveManager.fontSize(12), weight: .bold))
+                    .foregroundColor(.white)
+            }
+            
+            VStack(alignment: .leading, spacing: adaptiveManager.spacing(4)) {
+                Text(title)
+                    .font(.system(size: adaptiveManager.fontSize(14), weight: .semibold))
+                    .foregroundColor(.primary)
+                
+                Text(description)
+                    .font(.system(size: adaptiveManager.fontSize(12)))
+                    .foregroundColor(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            
+            Spacer()
+        }
     }
     
     // MARK: - Settings Rows

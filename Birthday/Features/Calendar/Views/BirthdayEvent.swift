@@ -10,7 +10,6 @@ struct BirthdayEvent: View {
 
     @State private var showAddEventView: Bool = false
     @State private var currentDate = Date()
-    
 
     // 使用静态实例避免重复创建
     private static let calendar = Calendar(identifier: .gregorian)
@@ -42,33 +41,37 @@ struct BirthdayEvent: View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 0) {
                 // 日期标题区域
-                dateHeaderView
-
+                // dateHeaderView
+                Spacer()
                 // 内容区域
                 contentView
+                Spacer()
             }
-            .padding(.bottom, adaptiveManager.spacing(20))
+            .padding(.bottom)
         }
 //        .background(Color(.systemGroupedBackground))
-        .animation(.easeInOut(duration: 0.3), value: filteredEvents.count)
+        // .animation(.easeInOut(duration: 0.3), value: filteredEvents.count)
         .sheet(isPresented: $showAddEventView) {
-            AddEventView(store: store, showAddEventView: $showAddEventView,selectedDate:$selectedDate)
+            AddEventView(store: store, showAddEventView: $showAddEventView, selectedDate: $selectedDate)
                 .presentationDetents([.medium])
         }
         .onAppear {
             // 初始化当前时间
             currentDate = Date()
-            
+
+            // 只在首次出现时请求权限和设置通知
             NotificationManager.shared.requestAuthorization()
-            NotificationManager.shared.scheduleAllNotifications(for: events)
+            NotificationManager.shared.smartScheduleNotifications(for: events)
         }
-        .onReceive(timer) { _ in
-            // 更新当前时间，刷新所有时间显示
-            currentDate = Date()
+        .onReceive(timer) { newDate in
+            let previousDate = currentDate
+            currentDate = newDate
             
-            // 检查是否需要刷新通知调度
-            // 当时间跨越到新的一天时，重新调度所有通知以确保准确性
-            NotificationManager.shared.scheduleAllNotifications(for: events)
+            // 只有当日期发生变化时才重新调度通知
+            let calendar = Calendar.current
+            if !calendar.isDate(previousDate, inSameDayAs: newDate) {
+                NotificationManager.shared.smartScheduleNotifications(for: events)
+            }
         }
     }
 }
@@ -153,45 +156,35 @@ private extension BirthdayEvent {
 
     @ViewBuilder
     var eventsListView: some View {
-        LazyVStack(spacing: adaptiveManager.spacing(8)) {
-            ForEach(filteredEvents, id: \.id) { event in
-                let index = filteredEvents.firstIndex(where: { $0.id == event.id }) ?? 0
-                
-                EventRowView(
-                    event: event,
-                    onSave: { updatedEvent in
-                        store.updateEvent(updatedEvent)
-                    },
-                    onDelete: { eventToDelete in
-                        _ = store.deleteEvent(by: eventToDelete.id)
-                    }
-                )
-                .padding(.horizontal,adaptiveManager.spacing(16))
-                .background(
-                    RoundedRectangle(cornerRadius: adaptiveManager.spacing(12))
-                        .fill(Color(.secondarySystemGroupedBackground))
-                        .shadow(
-                            color: Color.black.opacity(0.08),
-                            radius: adaptiveManager.spacing(4),
-                            x: 0,
-                            y: 2
-                        )
-                )
-                .transition(.asymmetric(
-                    insertion: .move(edge: .trailing).combined(with: .opacity),
-                    removal: .move(edge: .leading).combined(with: .opacity)
-                ))
-                .animation(.easeInOut(duration: 0.3).delay(Double(index) * 0.1), value: filteredEvents.count)
-                
-                // 分隔线（最后一个事件除外）
-                if index < filteredEvents.count - 1 {
+        ScrollView {
+            LazyVStack(spacing: 0) {
+                ForEach(filteredEvents.indices, id: \.self) { index in
+                    let event = filteredEvents[index]
+
+                    VStack(spacing: 0) {
+                    EventRowView(
+                        event: event,
+                        onSave: { updatedEvent in
+                            store.updateEvent(updatedEvent)
+                        },
+                        onDelete: { eventToDelete in
+                            _ = store.deleteEvent(by: eventToDelete.id)
+                        }
+                    )
+                    .padding(.horizontal, adaptiveManager.spacing(20))
+
+                    // 分隔线
+
                     Divider()
-                        .padding(.horizontal, adaptiveManager.spacing(20))
-                        .opacity(0.5)
+                        .padding(.horizontal, adaptiveManager.spacing(24))
+                        .opacity(0.6)
                 }
+                .transition(.opacity.combined(with: .scale(scale: 0.95)))
             }
         }
-        .padding(.vertical, adaptiveManager.spacing(8))
+        .animation(.easeInOut(duration: 0.25), value: filteredEvents.count)
+        .padding(.vertical, 0)
+    }
     }
 
     @ViewBuilder
@@ -199,22 +192,26 @@ private extension BirthdayEvent {
         VStack(spacing: adaptiveManager.spacing(16)) {
             // 动画装饰
             ZStack {
-                Circle()
-                    .fill(Color.gray.opacity(0.1))
-                    .frame(width: adaptiveManager.width(80), height: adaptiveManager.height(80))
-
                 Image(systemName: "calendar.badge.exclamationmark")
                     .font(.system(size: adaptiveManager.fontSize(28)))
-                    .foregroundStyle(.tertiary)
+                    .foregroundStyle(.blue)
                     .symbolEffect(.bounce, value: filteredEvents.isEmpty)
             }
 
             VStack(spacing: adaptiveManager.spacing(8)) {
-                Text("这一天没有生日")
-                    .font(.system(size: adaptiveManager.fontSize(18), weight: .semibold))
-                    .foregroundStyle(.secondary)
+                // Text("这一天没有生日")
+                //     .font(.system(size: adaptiveManager.fontSize(18), weight: .semibold))
+                //     .foregroundStyle(.secondary)
 
-                Text("添加朋友和家人的生日，不错过任何重要时刻")
+                Text("home.empty.subtitle")
+                    .font(.system(size: adaptiveManager.fontSize(12), weight: .regular))
+                    .foregroundStyle(.tertiary)
+                    .multilineTextAlignment(.center)
+                    .lineLimit(2)
+
+                Text("")
+
+                Text("home.empty.description")
                     .font(.system(size: adaptiveManager.fontSize(12), weight: .regular))
                     .foregroundStyle(.tertiary)
                     .multilineTextAlignment(.center)
@@ -222,22 +219,22 @@ private extension BirthdayEvent {
             }
 
             // 可选的添加按钮提示
-            Button(action: {
-                showAddEventView = true
-            }) {
-                HStack(spacing: adaptiveManager.spacing(6)) {
-                    Image(systemName: "plus.circle.fill")
-                        .font(.system(size: adaptiveManager.fontSize(12)))
-                    Text("添加生日")
-                        .font(.system(size: adaptiveManager.fontSize(12), weight: .medium))
-                }
-                .padding(.horizontal, adaptiveManager.spacing(12))
-                .padding(.vertical, adaptiveManager.spacing(6))
-                .background(Color.blue.opacity(0.1))
-                .foregroundStyle(Color.blue)
-                .cornerRadius(adaptiveManager.cornerRadius(12))
-            }
-            .buttonStyle(.plain)
+            // Button(action: {
+            //     showAddEventView = true
+            // }) {
+            //     HStack(spacing: adaptiveManager.spacing(6)) {
+            //         Image(systemName: "plus.circle.fill")
+            //             .font(.system(size: adaptiveManager.fontSize(12)))
+            //         Text("添加生日")
+            //             .font(.system(size: adaptiveManager.fontSize(12), weight: .medium))
+            //     }
+            //     .padding(.horizontal, adaptiveManager.spacing(12))
+            //     .padding(.vertical, adaptiveManager.spacing(6))
+            //     .background(Color.blue.opacity(0.1))
+            //     .foregroundStyle(Color.blue)
+            //     .cornerRadius(adaptiveManager.cornerRadius(12))
+            // }
+            // .buttonStyle(.plain)
         }
         .frame(maxWidth: .infinity)
         .padding(.horizontal, adaptiveManager.spacing(40))
@@ -245,14 +242,15 @@ private extension BirthdayEvent {
     }
 }
 
-//MARK: - 计算属性
+// MARK: - 计算属性
+
 private extension BirthdayEvent {
     private var daysFromSelectedDate: Int {
         // 使用当前时区的日历，并且只比较日期部分，忽略时间
         let calendar = Calendar.current
         let today = calendar.startOfDay(for: currentDate)
         let selected = calendar.startOfDay(for: selectedDate)
-        
+
         let components = calendar.dateComponents([.day], from: today, to: selected)
         return components.day ?? 0
     }
@@ -282,8 +280,12 @@ private extension BirthdayEvent {
 // 预览
 #Preview("有生日") {
     BirthdayEvent(selectedDate: .constant(Date()))
+        .environmentObject(AdaptiveLayoutManager.shared)
+        .environmentObject(EventStore())
 }
 
 #Preview("无生日") {
     BirthdayEvent(selectedDate: .constant(Date()))
+        .environmentObject(AdaptiveLayoutManager.shared)
+        .environmentObject(EventStore())
 }
