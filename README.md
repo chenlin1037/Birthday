@@ -8,6 +8,19 @@
 
 一款简洁优雅的 iOS 生日提醒应用，采用 SwiftUI 构建，帮助您管理重要的生日和纪念日。
 
+### 截图
+
+[![Simulator-Screenshot-i-Phone-16-2025-10-08-at-14-11-06.png](https://i.postimg.cc/52vT8TQn/Simulator-Screenshot-i-Phone-16-2025-10-08-at-14-11-06.png)](https://postimg.cc/VJfK87RC)
+
+[![Simulator-Screenshot-i-Phone-16-2025-10-08-at-14-11-34.png](https://i.postimg.cc/SKkTCshN/Simulator-Screenshot-i-Phone-16-2025-10-08-at-14-11-34.png)](https://postimg.cc/75tnyqhp)
+
+[![Simulator-Screenshot-i-Phone-16-2025-10-08-at-14-11-44.png](https://i.postimg.cc/NfQkdnnV/Simulator-Screenshot-i-Phone-16-2025-10-08-at-14-11-44.png)](https://postimg.cc/5jkz0sbq)
+
+[![Simulator-Screenshot-i-Phone-16-2025-10-08-at-14-11-56.png](https://i.postimg.cc/XJw98Kkj/Simulator-Screenshot-i-Phone-16-2025-10-08-at-14-11-56.png)](https://postimg.cc/Q9dBNTzw)
+
+[![Simulator-Screenshot-i-Phone-16-2025-10-08-at-14-12-11.png](https://i.postimg.cc/VvKrGKSg/Simulator-Screenshot-i-Phone-16-2025-10-08-at-14-12-11.png)](https://postimg.cc/CnfxdHsn)
+
+
 ### ✨ 核心功能
 
 #### 📅 生日管理
@@ -104,6 +117,18 @@ Birthday/
 ## English Version
 
 An elegant and intuitive iOS birthday reminder app built with SwiftUI to help you manage important birthdays and anniversaries.
+
+### Screenshots
+
+[![Simulator-Screenshot-i-Phone-16-2025-10-08-at-14-11-06.png](https://i.postimg.cc/52vT8TQn/Simulator-Screenshot-i-Phone-16-2025-10-08-at-14-11-06.png)](https://postimg.cc/VJfK87RC)
+
+[![Simulator-Screenshot-i-Phone-16-2025-10-08-at-14-11-34.png](https://i.postimg.cc/SKkTCshN/Simulator-Screenshot-i-Phone-16-2025-10-08-at-14-11-34.png)](https://postimg.cc/75tnyqhp)
+
+[![Simulator-Screenshot-i-Phone-16-2025-10-08-at-14-11-44.png](https://i.postimg.cc/NfQkdnnV/Simulator-Screenshot-i-Phone-16-2025-10-08-at-14-11-44.png)](https://postimg.cc/5jkz0sbq)
+
+[![Simulator-Screenshot-i-Phone-16-2025-10-08-at-14-11-56.png](https://i.postimg.cc/XJw98Kkj/Simulator-Screenshot-i-Phone-16-2025-10-08-at-14-11-56.png)](https://postimg.cc/Q9dBNTzw)
+
+[![Simulator-Screenshot-i-Phone-16-2025-10-08-at-14-12-11.png](https://i.postimg.cc/VvKrGKSg/Simulator-Screenshot-i-Phone-16-2025-10-08-at-14-12-11.png)](https://postimg.cc/CnfxdHsn)
 
 ### ✨ Core Features
 
