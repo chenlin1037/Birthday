@@ -55,11 +55,11 @@ struct MainTabView: View {
                 }
                 .tag(2)
             //探索模块
-            ExploreView()
-                .tabItem {
-                    Label("", systemImage: "globe.americas.fill")
-                }
-                .tag(3)
+//            ExploreView()
+//                .tabItem {
+//                    Label("", systemImage: "globe.americas.fill")
+//                }
+//                .tag(3)
             // SettingsView()
             //     .tabItem {
             //         Label(languageManager.localized(key: "tab_settings"), systemImage: "gearshape")
